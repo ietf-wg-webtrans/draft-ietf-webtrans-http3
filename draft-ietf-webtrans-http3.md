@@ -600,10 +600,11 @@ the application.  Upon receiving a RESET_STREAM, RESET_STREAM_AT, or
 STOP_SENDING frame on a WebTransport stream, an intermediary MUST send the same
 frame type, with the corresponding error code, to the next hop on that stream,
 except that a RESET_STREAM frame is forwarded as a RESET_STREAM_AT frame.  When
-forwarding a RESET_STREAM_AT frame, the intermediary MUST set the Reliable Size
-so that at least the same amount of stream data after any WebTransport header
-is delivered reliably, treating a received RESET_STREAM frame as having a
-Reliable Size of 0; the size of that header can differ between hops.
+sending a RESET_STREAM_AT frame to the next hop, the intermediary MUST set the
+Reliable Size so that any WebTransport header it sent on that hop, plus at least
+the same amount of stream data after any WebTransport header, is delivered
+reliably, treating a received RESET_STREAM frame as having a Reliable Size
+of 0; the size of that header can differ between hops.
 If a RESET_STREAM, RESET_STREAM_AT, or STOP_SENDING frame is received with an
 error code outside the range reserved for WT_APPLICATION_ERROR, the stream is
 still considered reset, but the error code is not mapped to a WebTransport
