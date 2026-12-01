@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-11-05T04:11:39.476505+00:00",
+  "timestamp": "2026-12-01T12:59:01.205418+00:00",
   "repo": "ietf-wg-webtrans/draft-ietf-webtrans-http3",
   "labels": [
     {
@@ -23004,19 +23004,192 @@
       "labels": [],
       "body": "Section 4.4 requires RESET_STREAM_AT whenever an implementation resets a data\nstream. This updates the two sentences that still name RESET_STREAM for frames\nan endpoint sends, counts the WebTransport header in the Reliable Size only for\nthe side that opened the stream, and has intermediaries forward a received\nRESET_STREAM as RESET_STREAM_AT, treating it as having a Reliable Size of 0.\n\nFixes #310 ",
       "createdAt": "2026-11-04T15:53:12Z",
-      "updatedAt": "2026-11-04T15:53:13Z",
+      "updatedAt": "2026-12-01T02:46:27Z",
       "baseRepository": "ietf-wg-webtrans/draft-ietf-webtrans-http3",
       "baseRefName": "main",
       "baseRefOid": "7c741ca466b837c18996219990d9f4ecfec13ea4",
       "headRepository": "lemonsterfy/draft-ietf-webtrans-http3",
       "headRefName": "reset-stream-at",
-      "headRefOid": "a22595a940d5ebf36293d5910829481ef4283308",
+      "headRefOid": "ecc14422b02994831281cefb946cfdb41381f54b",
       "closedAt": null,
       "mergedAt": null,
       "mergedBy": null,
       "mergeCommit": null,
       "comments": [],
-      "reviews": []
+      "reviews": [
+        {
+          "id": "PRR_kwDOCvK98s8AAAABbLQWDA",
+          "commit": {
+            "abbreviatedOid": "a22595a"
+          },
+          "author": "ekinnear",
+          "authorAssociation": "COLLABORATOR",
+          "state": "COMMENTED",
+          "body": "",
+          "createdAt": "2026-11-30T19:08:32Z",
+          "updatedAt": "2026-11-30T19:08:33Z",
+          "comments": [
+            {
+              "originalPosition": 35,
+              "body": "```suggestion\nexcept that a RESET_STREAM frame is forwarded as a RESET_STREAM_AT frame.  When\nsending a RESET_STREAM_AT frame to the next hop, the intermediary MUST set the\nReliable Size so that any WebTransport header it sent on that hop, plus at least\nthe same amount of stream data after any WebTransport header, is delivered\nreliably, treating a received RESET_STREAM frame as having a Reliable Size\nof 0; the size of that header can differ between hops.\n```\n\nIs the intent that a converted RESET_STREAM always covers the intermediary's own header on the next hop? Read on its own, this sentence is satisfied by a Reliable Size of 0 for a received RESET_STREAM, since zero bytes after the header is still \"at least the same amount\". A RESET_STREAM_AT with a Reliable Size of 0 is equivalent to the RESET_STREAM it replaces, so the conversion wouldn't change anything.\n",
+              "createdAt": "2026-11-30T19:08:32Z",
+              "updatedAt": "2026-11-30T19:08:33Z"
+            }
+          ]
+        },
+        {
+          "id": "PRR_kwDOCvK98s8AAAABbLQXLA",
+          "commit": {
+            "abbreviatedOid": "a22595a"
+          },
+          "author": "ekinnear",
+          "authorAssociation": "COLLABORATOR",
+          "state": "COMMENTED",
+          "body": "",
+          "createdAt": "2026-11-30T19:08:34Z",
+          "updatedAt": "2026-11-30T19:08:34Z",
+          "comments": [
+            {
+              "originalPosition": 35,
+              "body": "Should this also say to use the smallest Reliable Size received on the stream (Section 5.2 of the RESET_STREAM_AT draft)? The rule applies to each received frame on its own, so if a reset with a lower Reliable Size arrives before one with a higher Reliable Size, a literal reading has the intermediary raise the Reliable Size on the next hop, which Section 5.2 forbids.\n\nThis was already possible before this change, but this seems like a natural place to cover it.\n",
+              "createdAt": "2026-11-30T19:08:34Z",
+              "updatedAt": "2026-11-30T19:08:34Z"
+            }
+          ]
+        },
+        {
+          "id": "PRR_kwDOCvK98s8AAAABbQQG1Q",
+          "commit": {
+            "abbreviatedOid": "a22595a"
+          },
+          "author": "lemonsterfy",
+          "authorAssociation": "CONTRIBUTOR",
+          "state": "COMMENTED",
+          "body": "",
+          "createdAt": "2026-12-01T02:10:28Z",
+          "updatedAt": "2026-12-01T02:10:28Z",
+          "comments": [
+            {
+              "originalPosition": 35,
+              "body": "Yes, applied.",
+              "createdAt": "2026-12-01T02:10:28Z",
+              "updatedAt": "2026-12-01T02:10:28Z"
+            }
+          ]
+        },
+        {
+          "id": "PRR_kwDOCvK98s8AAAABbQQMEg",
+          "commit": {
+            "abbreviatedOid": "a22595a"
+          },
+          "author": "lemonsterfy",
+          "authorAssociation": "CONTRIBUTOR",
+          "state": "COMMENTED",
+          "body": "",
+          "createdAt": "2026-12-01T02:10:39Z",
+          "updatedAt": "2026-12-01T02:10:40Z",
+          "comments": [
+            {
+              "originalPosition": 35,
+              "body": "Yes, added.",
+              "createdAt": "2026-12-01T02:10:39Z",
+              "updatedAt": "2026-12-01T02:10:40Z"
+            }
+          ]
+        },
+        {
+          "id": "PRR_kwDOCvK98s8AAAABbQWQ9w",
+          "commit": {
+            "abbreviatedOid": "ecc1442"
+          },
+          "author": "martinthomson",
+          "authorAssociation": "CONTRIBUTOR",
+          "state": "COMMENTED",
+          "body": "",
+          "createdAt": "2026-12-01T02:22:04Z",
+          "updatedAt": "2026-12-01T02:29:07Z",
+          "comments": [
+            {
+              "originalPosition": 31,
+              "body": "Is it true that you always forward RESET_STREAM as RESET_STREAM_AT?\n\nIf the stream was not opened by the sending party, they can safely use RESET_STREAM, which can then be forwarded as RESET_STREAM as well, I think.  I'm struggling to think of anywhere that we have any header that is on one hop, but not a previous one.\n\nAre you thinking about a bridge from QUIC to WT?  Those are out of scope for this, I'd have thought.",
+              "createdAt": "2026-12-01T02:22:05Z",
+              "updatedAt": "2026-12-01T02:29:07Z"
+            },
+            {
+              "originalPosition": 37,
+              "body": "It is worth having a separate paragraph for the RESET_STREAM_AT forwarding language here.  Rather than WALLOFTEXT.",
+              "createdAt": "2026-12-01T02:22:54Z",
+              "updatedAt": "2026-12-01T02:29:07Z"
+            },
+            {
+              "originalPosition": 35,
+              "body": "I'm not sure about the \"smallest Reliable Size\" language.  Let's say that you have forwarded 10 bytes and had it acknowledged.  If you then you get RESET_STREAM_AT with an offset of 5, you can choose to reset at anywhere between 5 and 10 safely.\n\nThe problem you want to avoid is the case where you promise delivery of bytes that might not appear.  Which is the case when you haven't received some of the bytes that you are promised.\n\nI think that what you want to do is ensure two things:\n\n1. You don't forward RESET_STREAM_AT that covers bytes that you can't source because you haven't received them or the source has not covered them with a RESET_STREAM_AT.  In this case, you can always reduce your RESET_STREAM_AT offset.\n2. You don't produce a lower offset than the source has asked for.  In this case, you might cause bytes that the source depends on being reliably delivered to be lost.  The text here exists to cover differences in header size, which exist.  Forwarding from a hop with a one byte QSID to a hop with a two byte QSID is an example of where you need to account for different offsets.\n\nFor each, I'd include an explicit example to show that forwarding can be simple, but it has a few gotchas.",
+              "createdAt": "2026-12-01T02:29:03Z",
+              "updatedAt": "2026-12-01T02:29:07Z"
+            }
+          ]
+        },
+        {
+          "id": "PRR_kwDOCvK98s8AAAABbQhpYQ",
+          "commit": {
+            "abbreviatedOid": "ecc1442"
+          },
+          "author": "lemonsterfy",
+          "authorAssociation": "CONTRIBUTOR",
+          "state": "COMMENTED",
+          "body": "",
+          "createdAt": "2026-12-01T02:43:54Z",
+          "updatedAt": "2026-12-01T02:43:55Z",
+          "comments": [
+            {
+              "originalPosition": 31,
+              "body": "No, not a bridge. You're right that the header is on the same side on every\r\nhop. The conversion is only there because 4.4 requires RESET_STREAM_AT for\r\nevery reset of a data stream. I'd rather relax that: RESET_STREAM is enough\r\nwherever the Reliable Size would be 0, so 4.4 could allow it there. Then this\r\nexception and the frame changes in 4.4 and 4.6 can go. @ekinnear, would that\r\nwork for you?",
+              "createdAt": "2026-12-01T02:43:54Z",
+              "updatedAt": "2026-12-01T02:43:55Z"
+            }
+          ]
+        },
+        {
+          "id": "PRR_kwDOCvK98s8AAAABbQh_Mg",
+          "commit": {
+            "abbreviatedOid": "ecc1442"
+          },
+          "author": "lemonsterfy",
+          "authorAssociation": "CONTRIBUTOR",
+          "state": "COMMENTED",
+          "body": "",
+          "createdAt": "2026-12-01T02:44:33Z",
+          "updatedAt": "2026-12-01T02:44:33Z",
+          "comments": [
+            {
+              "originalPosition": 37,
+              "body": "Will do.",
+              "createdAt": "2026-12-01T02:44:33Z",
+              "updatedAt": "2026-12-01T02:44:34Z"
+            }
+          ]
+        },
+        {
+          "id": "PRR_kwDOCvK98s8AAAABbQi63Q",
+          "commit": {
+            "abbreviatedOid": "ecc1442"
+          },
+          "author": "lemonsterfy",
+          "authorAssociation": "CONTRIBUTOR",
+          "state": "COMMENTED",
+          "body": "",
+          "createdAt": "2026-12-01T02:46:27Z",
+          "updatedAt": "2026-12-01T02:46:27Z",
+          "comments": [
+            {
+              "originalPosition": 35,
+              "body": "Agreed that it needs an upper limit too; with only a lower limit, the text\r\nallows promising bytes the intermediary can't deliver. I'll state both limits\r\nwith an example for each. I'd keep \"smallest\" for the lower limit, so that a\r\nreordered reset with a higher Reliable Size doesn't raise it (Section 5.2 of\r\nRESET_STREAM_AT).",
+              "createdAt": "2026-12-01T02:46:27Z",
+              "updatedAt": "2026-12-01T02:46:27Z"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
