@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-01T12:59:01.205418+00:00",
+  "timestamp": "2026-12-03T22:47:04.566147+00:00",
   "repo": "ietf-wg-webtrans/draft-ietf-webtrans-http3",
   "labels": [
     {
@@ -22995,27 +22995,35 @@
     {
       "number": 311,
       "id": "PR_kwDOCvK98s8AAAABM2ZMzw",
-      "title": "Use RESET_STREAM_AT where implementations send resets",
+      "title": "Clarify how data streams are reset and how intermediaries forward resets",
       "url": "https://github.com/ietf-wg-webtrans/draft-ietf-webtrans-http3/pull/311",
       "state": "OPEN",
       "author": "lemonsterfy",
       "authorAssociation": "CONTRIBUTOR",
       "assignees": [],
       "labels": [],
-      "body": "Section 4.4 requires RESET_STREAM_AT whenever an implementation resets a data\nstream. This updates the two sentences that still name RESET_STREAM for frames\nan endpoint sends, counts the WebTransport header in the Reliable Size only for\nthe side that opened the stream, and has intermediaries forward a received\nRESET_STREAM as RESET_STREAM_AT, treating it as having a Reliable Size of 0.\n\nFixes #310 ",
+      "body": "Allows RESET_STREAM when the Reliable Size would be 0, and counts the\r\nWebTransport header in the Reliable Size only for the side that opened the\r\nstream. Intermediaries forward a reset as a reset rather than as the same frame\r\ntype, and a separate paragraph gives the range of Reliable Size they can use,\r\nwith an example.\r\n\r\nFixes #310",
       "createdAt": "2026-11-04T15:53:12Z",
-      "updatedAt": "2026-12-01T02:46:27Z",
+      "updatedAt": "2026-12-03T14:09:36Z",
       "baseRepository": "ietf-wg-webtrans/draft-ietf-webtrans-http3",
       "baseRefName": "main",
       "baseRefOid": "7c741ca466b837c18996219990d9f4ecfec13ea4",
       "headRepository": "lemonsterfy/draft-ietf-webtrans-http3",
       "headRefName": "reset-stream-at",
-      "headRefOid": "ecc14422b02994831281cefb946cfdb41381f54b",
+      "headRefOid": "49b34b2638f0422185729a7727e7b403810518c0",
       "closedAt": null,
       "mergedAt": null,
       "mergedBy": null,
       "mergeCommit": null,
-      "comments": [],
+      "comments": [
+        {
+          "author": "lemonsterfy",
+          "authorAssociation": "CONTRIBUTOR",
+          "body": "Updated: RESET_STREAM is now allowed when the Reliable Size would be 0, so the\r\nframe changes in 4.4 and 4.6 are reverted. Intermediaries forward a reset as a\r\nreset, and the Reliable Size limits have their own paragraph with an example.",
+          "createdAt": "2026-12-03T14:09:36Z",
+          "updatedAt": "2026-12-03T14:09:36Z"
+        }
+      ],
       "reviews": [
         {
           "id": "PRR_kwDOCvK98s8AAAABbLQWDA",
@@ -23186,6 +23194,46 @@
               "body": "Agreed that it needs an upper limit too; with only a lower limit, the text\r\nallows promising bytes the intermediary can't deliver. I'll state both limits\r\nwith an example for each. I'd keep \"smallest\" for the lower limit, so that a\r\nreordered reset with a higher Reliable Size doesn't raise it (Section 5.2 of\r\nRESET_STREAM_AT).",
               "createdAt": "2026-12-01T02:46:27Z",
               "updatedAt": "2026-12-01T02:46:27Z"
+            }
+          ]
+        },
+        {
+          "id": "PRR_kwDOCvK98s8AAAABbjqhbg",
+          "commit": {
+            "abbreviatedOid": "ecc1442"
+          },
+          "author": "ekinnear",
+          "authorAssociation": "COLLABORATOR",
+          "state": "COMMENTED",
+          "body": "",
+          "createdAt": "2026-12-02T03:30:27Z",
+          "updatedAt": "2026-12-02T03:30:27Z",
+          "comments": [
+            {
+              "originalPosition": 31,
+              "body": "What about a RESET_STREAM from the side that opened the stream (which shouldn't happen)? Should an intermediary still send RESET_STREAM_AT in that case?",
+              "createdAt": "2026-12-02T03:30:27Z",
+              "updatedAt": "2026-12-02T03:30:27Z"
+            }
+          ]
+        },
+        {
+          "id": "PRR_kwDOCvK98s8AAAABbj1llQ",
+          "commit": {
+            "abbreviatedOid": "ecc1442"
+          },
+          "author": "lemonsterfy",
+          "authorAssociation": "CONTRIBUTOR",
+          "state": "COMMENTED",
+          "body": "",
+          "createdAt": "2026-12-02T03:54:40Z",
+          "updatedAt": "2026-12-02T03:54:40Z",
+          "comments": [
+            {
+              "originalPosition": 31,
+              "body": "Yes. On the next hop the intermediary opened the stream, so the reset\r\nrequirement in 4.4 already has it cover its own header, which needs\r\nRESET_STREAM_AT. If the forwarding rule says to send a reset for a reset and\r\nSTOP_SENDING for STOP_SENDING, rather than the same frame type, this case\r\nfalls out of that requirement with no exception.",
+              "createdAt": "2026-12-02T03:54:40Z",
+              "updatedAt": "2026-12-02T03:54:41Z"
             }
           ]
         }
