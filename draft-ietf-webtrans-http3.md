@@ -589,24 +589,38 @@ beginning of the stream; resetting a stream might result in that data being
 discarded when using a RESET_STREAM frame.  To prevent this, WebTransport
 implementations MUST use the RESET_STREAM_AT frame {{RESET-STREAM-AT}} when
 resetting a WebTransport data stream, with a Reliable Size set to the size of
-the WebTransport header on that stream plus any offset provided by the
-application (see "abort send side" in {{Section 4.3 of OVERVIEW}}).  This
+the WebTransport header, if they opened the stream, plus any offset provided by
+the application (see "abort send side" in {{Section 4.3 of OVERVIEW}}).  This
 ensures reliable delivery of the ID field associating the data stream with a
 WebTransport session, along with any data the application asked to deliver.
+When that Reliable Size is 0, implementations MAY use a RESET_STREAM frame
+instead; see {{Section 5 of RESET-STREAM-AT}}.
 
 An error code in the WT_APPLICATION_ERROR range MUST be delivered unchanged,
 both by intermediaries forwarding on the wire and by endpoints delivering to
-the application.  Upon receiving a RESET_STREAM, RESET_STREAM_AT, or
-STOP_SENDING frame on a WebTransport stream, an intermediary MUST send the same
-frame type, with the corresponding error code, to the next hop on that stream.
-When forwarding a RESET_STREAM_AT frame, the intermediary MUST set the Reliable
-Size so that at least the same amount of stream data after any WebTransport
-header is delivered reliably; the size of that header can differ between hops.
+the application.  Upon receiving a RESET_STREAM or RESET_STREAM_AT frame on a
+WebTransport stream, an intermediary MUST reset the stream on the next hop, and
+upon receiving a STOP_SENDING frame, it MUST send a STOP_SENDING frame to the
+next hop on that stream, in both cases with the corresponding error code.
 If a RESET_STREAM, RESET_STREAM_AT, or STOP_SENDING frame is received with an
 error code outside the range reserved for WT_APPLICATION_ERROR, the stream is
 still considered reset, but the error code is not mapped to a WebTransport
 application error code.  The WebTransport implementation SHOULD deliver this to
 the application as a stream reset with no application error code.
+
+When an intermediary resets a stream on the next hop, the Reliable Size covers
+any WebTransport header it sent on that hop plus an amount of stream data after
+that header.  That amount MUST NOT be less than the amount of stream data after
+the WebTransport header covered by the smallest Reliable Size received on that
+stream, where a received RESET_STREAM frame counts as a Reliable Size of 0.
+That amount MUST NOT include stream data that the intermediary has not received
+and that the smallest Reliable Size received does not cover.  The size of the
+WebTransport header can differ between hops.  For example, if the smallest
+Reliable Size received covers a 3-byte WebTransport header and 5 bytes of
+stream data, and the WebTransport header on the next hop is 4 bytes, the
+Reliable Size on the next hop is at least 9.  If the intermediary has already
+received 10 bytes of stream data after the header, it can use any Reliable Size
+from 9 to 14.
 
 ## Datagrams
 
