@@ -551,8 +551,8 @@ be treated as a connection error of type H3_FRAME_UNEXPECTED.
 
 ## Resetting Data Streams {#resetting-data-streams}
 
-A WebTransport endpoint can send a RESET_STREAM_AT or a STOP_SENDING frame for
-a WebTransport data stream.  Those signals are propagated by the WebTransport
+A WebTransport endpoint can send a RESET_STREAM or a STOP_SENDING frame for a
+WebTransport data stream.  Those signals are propagated by the WebTransport
 implementation to the application.
 
 A WebTransport application MUST provide an error code for those operations.
@@ -593,24 +593,34 @@ the WebTransport header, if they opened the stream, plus any offset provided by
 the application (see "abort send side" in {{Section 4.3 of OVERVIEW}}).  This
 ensures reliable delivery of the ID field associating the data stream with a
 WebTransport session, along with any data the application asked to deliver.
+When that Reliable Size is 0, implementations MAY use a RESET_STREAM frame
+instead; see {{Section 5 of RESET-STREAM-AT}}.
 
 An error code in the WT_APPLICATION_ERROR range MUST be delivered unchanged,
 both by intermediaries forwarding on the wire and by endpoints delivering to
-the application.  Upon receiving a RESET_STREAM, RESET_STREAM_AT, or
-STOP_SENDING frame on a WebTransport stream, an intermediary MUST send the same
-frame type, with the corresponding error code, to the next hop on that stream,
-except that a RESET_STREAM frame is forwarded as a RESET_STREAM_AT frame.  When
-sending a RESET_STREAM_AT frame to the next hop, the intermediary MUST set the
-Reliable Size so that any WebTransport header it sent on that hop, plus at least
-the same amount of stream data after any WebTransport header, is delivered
-reliably, based on the smallest Reliable Size received on that stream and
-treating a received RESET_STREAM frame as having a Reliable Size of 0; the size
-of that header can differ between hops.
+the application.  Upon receiving a RESET_STREAM or RESET_STREAM_AT frame on a
+WebTransport stream, an intermediary MUST reset the stream on the next hop, and
+upon receiving a STOP_SENDING frame, it MUST send a STOP_SENDING frame to the
+next hop on that stream, in both cases with the corresponding error code.
 If a RESET_STREAM, RESET_STREAM_AT, or STOP_SENDING frame is received with an
 error code outside the range reserved for WT_APPLICATION_ERROR, the stream is
 still considered reset, but the error code is not mapped to a WebTransport
 application error code.  The WebTransport implementation SHOULD deliver this to
 the application as a stream reset with no application error code.
+
+When an intermediary resets a stream on the next hop, the Reliable Size covers
+any WebTransport header it sent on that hop plus an amount of stream data after
+that header.  That amount MUST NOT be less than the amount of stream data after
+the WebTransport header covered by the smallest Reliable Size received on that
+stream, where a received RESET_STREAM frame counts as a Reliable Size of 0.
+That amount MUST NOT include stream data that the intermediary has not received
+and that the smallest Reliable Size received does not cover.  The size of the
+WebTransport header can differ between hops.  For example, if the smallest
+Reliable Size received covers a 3-byte WebTransport header and 5 bytes of
+stream data, and the WebTransport header on the next hop is 4 bytes, the
+Reliable Size on the next hop is at least 9.  If the intermediary has already
+received 10 bytes of stream data after the header, it can use any Reliable Size
+from 9 to 14.
 
 ## Datagrams
 
@@ -641,7 +651,7 @@ To handle this case, WebTransport endpoints SHOULD buffer streams and datagrams
 until they can be associated with an established session.  To avoid resource
 exhaustion, endpoints MUST limit the number of buffered streams and datagrams.
 When the number of buffered streams is exceeded, a stream MUST be closed by
-sending a RESET_STREAM_AT and/or STOP_SENDING with the
+sending a RESET_STREAM and/or STOP_SENDING with the
 `WT_BUFFERED_STREAM_REJECTED` error code.  When the number of buffered datagrams
 is exceeded, a datagram MUST be dropped.  It is up to an implementation to
 choose what stream or datagram to discard.
