@@ -734,37 +734,25 @@ can be sent across all WebTransport sessions and other non-WebTransport streams.
 A QUIC stream's data limit controls the amount of data that can be sent on that
 stream, WebTransport or otherwise (see {{Section 4 of !RFC9000}}).
 
-## Negotiating the Use of Flow Control {#flow-control-negotiate}
+## Applying Flow Control {#flow-control-apply}
 
-A WebTransport endpoint that allows a WebTransport session to share an
-underlying transport connection with other WebTransport sessions MUST enable
-flow control.  This prevents an application from consuming excessive resources
-on a single session and starving traffic for other sessions
-(see {{security-considerations}}).
+The limits described in {{flow-control}} apply to every WebTransport session.
+This prevents an application from consuming excessive resources on a single
+session and starving traffic for other sessions or other HTTP requests on the
+same connection (see {{security-considerations}}).
 
-Flow control is enabled when both endpoints declare their intent to use flow
-control by taking any of the following actions:
+Each limit starts at the initial value from the corresponding setting (see
+{{flow-control-settings}}), which defaults to "0", and is increased by the flow
+control capsules described in {{flow-control-capsules}}.  An endpoint that does
+not need to limit its peer can advertise large initial values.
 
-- Sending SETTINGS_WT_INITIAL_MAX_STREAMS_UNI with any value other than "0".
-- Sending SETTINGS_WT_INITIAL_MAX_STREAMS_BIDI with any value other than "0".
-- Sending SETTINGS_WT_INITIAL_MAX_DATA with any value other than "0".
-
-If both endpoints take at least one of these actions, flow control is enabled,
-and the limits described in the entirety of {{flow-control}} apply.
-
-Flow control can be enabled regardless of the number of WebTransport sessions a
-server supports.
-
-If flow control is not enabled, clients MUST NOT attempt to establish more than
-one simultaneous WebTransport session.  A server that receives more than one
-session on an underlying transport connection when flow control is not enabled
-MUST reset the excessive CONNECT streams with a `H3_REQUEST_REJECTED` status
-(see {{flow-control-limit-sessions}}).
-
-Also, if flow control is not enabled, an endpoint MUST ignore receipt of any
-flow control capsules (see {{flow-control-capsules}}), since the peer might not
-have received SETTINGS at the time they were sent or packets might have been
-reordered.
+A server can receive a CONNECT request, and flow control capsules on its
+stream, before it receives the client's SETTINGS (see {{establishing}}).  Until
+those SETTINGS arrive, the server uses the default value of "0" for each of the
+client's initial limits.  When they arrive, each limit becomes the greater of
+the client's initial value and any value already received in a flow control
+capsule; an initial value that arrives after a capsule never reduces a limit
+and is not an error.
 
 ## Limiting the Number of Simultaneous Sessions {#flow-control-limit-sessions}
 
@@ -783,8 +771,8 @@ WebTransport servers can use rate limit header fields in responses to CONNECT
 requests to signal quota policies and service limits to WebTransport clients
 (see {{?I-D.ietf-httpapi-ratelimit-headers}}).  This provides hints to clients
 about how many sessions they can reasonably expect to be able to open.  An
-endpoint that does not support pooling and flow control MUST NOT accept more
-than one incoming WebTransport session at a time.
+endpoint that does not support pooling MUST NOT accept more than one incoming
+WebTransport session at a time.
 
 ## Limiting the Number of Streams Within a Session {#flow-control-limit-streams}
 
@@ -844,10 +832,10 @@ WT_STREAM_DATA_BLOCKED capsules
 prohibited.  Endpoints MUST treat receipt of a WT_MAX_STREAM_DATA or a
 WT_STREAM_DATA_BLOCKED capsule as a session error.
 
-## Flow Control SETTINGS
+## Flow Control SETTINGS {#flow-control-settings}
 
 Initial flow control limits can be exchanged via HTTP/3 SETTINGS
-({{http3-settings}}) by providing non-zero values for
+({{http3-settings}}) by providing values for
 
 * WT_MAX_STREAMS via SETTINGS_WT_INITIAL_MAX_STREAMS_UNI and
   SETTINGS_WT_INITIAL_MAX_STREAMS_BIDI
@@ -986,9 +974,8 @@ in {{Section 3.2 of HTTP-DATAGRAM}}.  Intermediaries MUST consume WT_MAX_STREAMS
 capsules for flow control purposes and MUST generate and send appropriate flow
 control signals for their limits.
 
-Initial values for these limits MAY be communicated by sending non-zero values
-for SETTINGS_WT_INITIAL_MAX_STREAMS_UNI and
-SETTINGS_WT_INITIAL_MAX_STREAMS_BIDI.
+Initial values for these limits MAY be communicated using
+SETTINGS_WT_INITIAL_MAX_STREAMS_UNI and SETTINGS_WT_INITIAL_MAX_STREAMS_BIDI.
 
 ### WT_STREAMS_BLOCKED Capsule {#WT_STREAMS_BLOCKED}
 
@@ -1081,8 +1068,8 @@ The WT_MAX_DATA capsule defines special intermediary handling, as described in
 capsules for flow control purposes and MUST generate and send appropriate flow
 control signals for their limits (see {{flow-control-intermediaries}}).
 
-The initial value for this limit MAY be communicated by sending a non-zero value
-for SETTINGS_WT_INITIAL_MAX_DATA.
+The initial value for this limit MAY be communicated using
+SETTINGS_WT_INITIAL_MAX_DATA.
 
 ### WT_DATA_BLOCKED Capsule {#WT_DATA_BLOCKED}
 
@@ -1270,22 +1257,21 @@ trust domains, meaning that the implementations have to treat each transport as
 potentially hostile towards others on the same connection.  One potential attack
 is a resource exhaustion attack: since all of the WebTransport sessions share
 both congestion control and flow control context, a single application
-aggressively using up those resources can cause other sessions to stall.  A
-WebTransport endpoint MUST implement flow control mechanisms if it allows a
-WebTransport session to share the transport connection with other WebTransport
-sessions.  WebTransport endpoints SHOULD implement a fairness scheme that
+aggressively using up those resources can cause other sessions to stall.
+WebTransport flow control ({{flow-control}}) limits what each session can use.
+WebTransport endpoints SHOULD implement a fairness scheme that
 ensures that each session that shares a transport connection gets a reasonable
 share of controlled resources; this applies both to sending data and to opening
 new streams.
 
-When flow control is not enabled, a WebTransport session is limited only by the
-stream and data limits of the underlying QUIC connection.  The session can use
-all of that capacity, which prevents other HTTP requests on the same connection
-from making progress.  Because HTTP responses and the QPACK streams use the same
+If an endpoint advertises flow control limits as large as those of the
+underlying QUIC connection, a WebTransport session can use all of that
+capacity, which prevents other HTTP requests on the same connection from making
+progress.  Because HTTP responses and the QPACK streams use the same
 connection-level flow control, an application that waits for an HTTP response
 before reading data from the session can deadlock.  An endpoint that sends other
-HTTP requests on the same connection can avoid this by enabling flow control, or
-by using a separate connection for the WebTransport session.
+HTTP requests on the same connection can avoid this by advertising smaller
+limits, or by using a separate connection for the WebTransport session.
 
 An application could attempt to exhaust resources by opening too many
 WebTransport sessions at once.  In cases when the application is untrusted, a
