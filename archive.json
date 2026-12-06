@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-03T22:47:04.566147+00:00",
+  "timestamp": "2026-12-06T04:49:38.679723+00:00",
   "repo": "ietf-wg-webtrans/draft-ietf-webtrans-http3",
   "labels": [
     {
@@ -3919,9 +3919,17 @@
       ],
       "body": "Our current codepoints are often two-bytes or four-bytes where they could be smaller.  This matters, especially for prefixes we use for user data.  We should renumber them after WGLC, this is a bug to not forget this.",
       "createdAt": "2023-09-19T22:37:33Z",
-      "updatedAt": "2026-07-10T08:06:19Z",
+      "updatedAt": "2026-12-05T07:59:00Z",
       "closedAt": null,
-      "comments": []
+      "comments": [
+        {
+          "author": "ekinnear",
+          "authorAssociation": "COLLABORATOR",
+          "body": "A note from IETF 127 for when we do this ([minutes](https://datatracker.ietf.org/meeting/127/materials/minutes-127-webtrans-00)): along with the RFC's values, we'll mint a SETTINGS_WT_ENABLED codepoint for the last draft version, defined as identical to the RFC. Implementations that support both drafts and the RFC can then advertise that codepoint explicitly, and servers treat it as the RFC version, so the RFC itself doesn't need a client-sent codepoint. The draft-version text in Section 7.1 (from #300) should then point at that codepoint rather than the one in the IANA section.\n",
+          "createdAt": "2026-12-05T07:59:00Z",
+          "updatedAt": "2026-12-05T07:59:00Z"
+        }
+      ]
     },
     {
       "number": 137,
@@ -6283,7 +6291,7 @@
       "id": "I_kwDOCvK98s74Xybe",
       "title": "Reserving a WebTransport error code for implementation use",
       "url": "https://github.com/ietf-wg-webtrans/draft-ietf-webtrans-http3/issues/263",
-      "state": "OPEN",
+      "state": "CLOSED",
       "author": "afrind",
       "authorAssociation": "COLLABORATOR",
       "assignees": [
@@ -6294,15 +6302,22 @@
       ],
       "body": "> If a RESET_STREAM or STOP_SENDING frame is received with an error code outside the range reserved for WT_APPLICATION_ERROR, the stream is still considered reset, but the error code is not mapped to a WebTransport application error code. The WebTransport implementation SHOULD deliver this to the application as a stream reset with **no application error code**.\n\nThis is super annoying. Essentially your interface now needs to have optional<uint32_t> error code on the off chance that the peer sent a broken code. Can we reserve the MAX error code in WT space as INTERNAL_ERROR or some such, and say that unknown errors map to INTERNAL_ERROR? \n\nThere's a related concern, which is how best to communicate to the application that a stream is closing because the session is terminated.  If we reserve an INTERNAL_ERROR I could use that, but it's a large space, I wouldn't mind a couple more like LOCAL_SESSION_TERMINATED and  PEER_SESSION_TERMINATED.  I grant it is a little ugly to reserve special points in an otherwise application space.",
       "createdAt": "2026-03-30T03:49:03Z",
-      "updatedAt": "2026-06-01T10:47:41Z",
-      "closedAt": null,
+      "updatedAt": "2026-12-05T07:56:25Z",
+      "closedAt": "2026-12-05T07:56:25Z",
       "comments": [
         {
           "author": "lemonsterfy",
-          "authorAssociation": "NONE",
+          "authorAssociation": "CONTRIBUTOR",
           "body": "We have encountered the exact API design constraints described in this issue in our implementation.\n\nTo strictly comply with the draft-15 specification\u2014which mandates delivering a stream reset with _no application error code_ when receiving out-of-range codes\u2014this requires us to propagate an `Option<u64>` across our Rust-to-Python FFI boundary.\n\nFrom an architectural perspective, this introduces a non-total API surface and an error model mismatch:\n\n1. **Type Contract Degradation:** Propagating a partial error representation into higher-level languages results in type instability across the FFI boundary. The `error_code` attribute becomes conditionally present, weakening the determinism of the API contract.\n2. **Error Space Ambiguity:** Because the specification translates an invalid peer code into an absence of a code, implementations are left without a total error representation. To maintain a consistent contract, this necessitates mapping the absence to local state errors (in our case, an internal constant `ERR_LIB_STREAM_STATE_ERROR`), which introduces ambiguity between protocol-level network anomalies and local library state.\n\nReserving a standardized fallback code or sentinel values would resolve this model deficiency, allowing implementations to expose a total, strongly-typed integer API contract while strictly maintaining protocol compliance.\n",
           "createdAt": "2026-04-05T10:06:25Z",
           "updatedAt": "2026-04-05T10:06:25Z"
+        },
+        {
+          "author": "ekinnear",
+          "authorAssociation": "COLLABORATOR",
+          "body": "At IETF 127 the working group decided not to reserve any application error codes for transport or protocol errors ([minutes](https://datatracker.ietf.org/meeting/127/materials/minutes-127-webtrans-00)). The application error space stays under the application's control, and APIs report where an error came from, a session or a stream, with a null code when there is no application code. Closing this, surfacing WT_BUFFERED_STREAM_REJECTED to applications is for the W3C WebTransport WG.\n",
+          "createdAt": "2026-12-05T07:56:24Z",
+          "updatedAt": "2026-12-05T07:56:24Z"
         }
       ]
     },
@@ -6562,12 +6577,12 @@
       ],
       "body": "Section 5.1 enables WebTransport flow control only when both endpoints send at least one non-zero value among:\n\n- `SETTINGS_WT_INITIAL_MAX_STREAMS_UNI`\n- `SETTINGS_WT_INITIAL_MAX_STREAMS_BIDI`\n- `SETTINGS_WT_INITIAL_MAX_DATA`\n\nIf all three are absent or 0, flow control is considered disabled, and endpoints must ignore flow-control capsules.\n\nThis is awkward because setting any of these values to zero is meaningful even if flow control is enabled. It just means that there's no initial limit, but limit Its flow control limits might be granted later on. It is even possible to do this for two any two of these limits, but just not the third one.\n\nFor reference, QUIC does not have this problem: a zero value (or absence) of a transport parameter just means zero in every case.\n\nI can see two options that would would resolve this problem:\n1. introduce a separate settings value that declares if flow control is enabled, e.g. `SETTINGS_WT_ENABLE_FLOW_CONTROL`\n1. remove the special casing of 0, i.e. if any of the three values is sent, no matter what the value, this enables flow control. ",
       "createdAt": "2026-06-28T12:27:17Z",
-      "updatedAt": "2026-07-06T19:20:56Z",
+      "updatedAt": "2026-12-05T07:58:34Z",
       "closedAt": null,
       "comments": [
         {
           "author": "lemonsterfy",
-          "authorAssociation": "NONE",
+          "authorAssociation": "CONTRIBUTOR",
           "body": "Because WT_MAX_STREAMS and WT_MAX_DATA are cumulative limits, manual credit allocation at the app layer is an anti-pattern.\n\nFurthermore, in standard flow control designs, automated replenishment relies on resource consumption (such as data read or streams closed) to trigger updates. Starting a session with all-zero limits creates an initialization deadlock, unless an endpoint forces an immediate, unprompted capsule\u2014which unnecessarily delays the peer by 1-RTT compared to using initial limits in SETTINGS.\n\nTreating the all-zero state as a fallback to disable session-level flow control (relying solely on the underlying QUIC limits) appears to effectively avoid these edge cases. It provides a clean path forward without requiring the complexity of additional configuration flags.",
           "createdAt": "2026-06-28T20:07:37Z",
           "updatedAt": "2026-06-28T20:07:37Z"
@@ -6870,7 +6885,7 @@
       ],
       "body": "A server can accept a WebTransport session before the client's SETTINGS arrive (Section 3.1). Until they do, flow control looks not enabled to the server (Section 5.1), even if the client enabled it. With both endpoints following the spec:\n\n- The server can open streams or send data beyond the client's limits, and the client closes the session with WT_FLOW_CONTROL_ERROR.\n- The server ignores flow control capsules the client sends early, so that credit is lost.\n- The server rejects a second session that the client was allowed to open.\n\nDraft versions hide this, because the server waits for the client's SETTINGS to learn the draft version. That requirement is removed before publication.\n\nThere are two options so far:\n\n**A. Keep the server's wait for the client's SETTINGS** ([ek/wait_for_client_settings](https://github.com/ietf-wg-webtrans/draft-ietf-webtrans-http3/compare/main...ekinnear:ek/wait_for_client_settings))\n\nPros:\n- Smallest change, and draft implementations already do it.\n- The server always knows the client's settings before it handles a request, so none of the failures above can happen.\n- Bad SETTINGS never have to tear down established sessions.\n\nCons:\n- Undoes part of #231, which let servers accept sessions before the client's SETTINGS arrive.\n- Adds about one retransmission of delay when the client's SETTINGS are lost. Clients normally send SETTINGS well before their first CONNECT, so this should be rare.\n- RFC 9114 encourages using default values rather than waiting for the peer's SETTINGS.\n\n**B. Treat flow control as enabled, with the client's limits at 0, until the client's SETTINGS arrive** ([ek/assume_flow_control_enabled](https://github.com/ietf-wg-webtrans/draft-ietf-webtrans-http3/compare/main...ekinnear:ek/assume_flow_control_enabled))\n\nPros:\n- Keeps the design from #231, and follows RFC 9114's approach of using default values.\n- Flow control capsules the client sends early take effect right away.\n\nCons:\n- More rules: a temporary mode, a step that reconciles the limits when the SETTINGS arrive, and errors that can only be raised after they do.\n- More edge cases to test.\n- Small practical gain: until the SETTINGS or a capsule arrive, the server still can't send on the session, and a second session still has to wait.\n",
       "createdAt": "2026-11-02T12:15:41Z",
-      "updatedAt": "2026-11-02T21:26:48Z",
+      "updatedAt": "2026-12-05T07:58:34Z",
       "closedAt": null,
       "comments": []
     },
@@ -6887,6 +6902,38 @@
       "body": "Section 4.4 requires RESET_STREAM_AT whenever an implementation resets a\nWebTransport data stream. Two sentences still name RESET_STREAM for frames an\nendpoint sends.\n\nAlso in Section 4.4:\n\n> A WebTransport endpoint can send a RESET_STREAM or a STOP_SENDING frame for\n> a WebTransport data stream.\n\nSection 4.6:\n\n> When the number of buffered streams is exceeded, a stream MUST be closed by\n> sending a RESET_STREAM and/or STOP_SENDING with the\n> `WT_BUFFERED_STREAM_REJECTED` error code.\n\nFor a buffered bidirectional stream, the receiver resets its own send side,\nwhich carries no WebTransport header. Its Reliable Size should then be just the\napplication's offset, but \"the size of the WebTransport header on that stream\"\ncan be read as the header the peer sent.\n\nThe intermediary rule in Section 4.4 also forwards a received RESET_STREAM as\nRESET_STREAM, so an intermediary that receives one from a non-compliant peer\nwould itself violate the requirement. It could forward it as RESET_STREAM_AT\ninstead.",
       "createdAt": "2026-11-04T15:47:55Z",
       "updatedAt": "2026-11-04T15:47:55Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 313,
+      "id": "I_kwDOCvK98s8AAAABldRKJw",
+      "title": "Intermediary reset forwarding when the stream is already reset on the next hop",
+      "url": "https://github.com/ietf-wg-webtrans/draft-ietf-webtrans-http3/issues/313",
+      "state": "OPEN",
+      "author": "ekinnear",
+      "authorAssociation": "COLLABORATOR",
+      "assignees": [],
+      "labels": [],
+      "body": "Section 4.4 says an intermediary that receives RESET_STREAM, RESET_STREAM_AT, or STOP_SENDING sends the same frame, with the same error code, to the next hop. It doesn't say what to do when the intermediary has already reset that stream on the next hop, which can happen when a STOP_SENDING from one side crosses a reset from the other:\n\n1. The client resets its send side of a stream with error A.\n2. At the same time, the server stops reading the stream with error B, and the intermediary receives that STOP_SENDING first.\n3. The intermediary forwards STOP_SENDING(B) to the client. As a QUIC endpoint, it also has to reset its own send side toward the server (Section 3.5 of RFC 9000), usually copying error B.\n4. The client's reset with error A then arrives, and Section 4.4 requires the intermediary to forward it to the server.\n\nThe server now sees two resets for the same stream with different error codes, which the RESET_STREAM_AT draft (Section 5.2) makes a connection error, so every session on that connection closes. If the client's reset also asked for more data to be delivered than the intermediary had sent when it reset the stream, the forwarded Reliable Size can exceed the Final Size, which is also a connection error.\n\nShould an intermediary that forwards STOP_SENDING wait for the other side's reset instead of sending its own, or should it drop resets that arrive after it has already reset the stream on that hop?\n",
+      "createdAt": "2026-12-05T07:59:58Z",
+      "updatedAt": "2026-12-05T07:59:58Z",
+      "closedAt": null,
+      "comments": []
+    },
+    {
+      "number": 314,
+      "id": "I_kwDOCvK98s8AAAABldeSdg",
+      "title": "Account for retained state before granting more flow control credit",
+      "url": "https://github.com/ietf-wg-webtrans/draft-ietf-webtrans-http3/issues/314",
+      "state": "OPEN",
+      "author": "ekinnear",
+      "authorAssociation": "COLLABORATOR",
+      "assignees": [],
+      "labels": [],
+      "body": "Follow-up to ietf-wg-webtrans/draft-ietf-webtrans-overview#54. [Section 5.6](https://datatracker.ietf.org/doc/html/draft-ietf-webtrans-http3-17#section-5.6) says to send flow control credit as streams close, but closing a stream does not always release the state an implementation maintains for it. ietf-wg-webtrans/draft-ietf-webtrans-overview#55 adds a paragraph about this to the overview's Security Considerations, and this section should point to it.",
+      "createdAt": "2026-12-05T08:19:50Z",
+      "updatedAt": "2026-12-05T08:20:14Z",
       "closedAt": null,
       "comments": []
     }
@@ -20930,25 +20977,33 @@
       "id": "PR_kwDOCvK98s7Rijtd",
       "title": "Clarify handling of reserved and unmappable error codes",
       "url": "https://github.com/ietf-wg-webtrans/draft-ietf-webtrans-http3/pull/264",
-      "state": "OPEN",
+      "state": "CLOSED",
       "author": "afrind",
       "authorAssociation": "COLLABORATOR",
       "assignees": [],
       "labels": [],
       "body": "See https://github.com/ietf-wg-webtrans/draft-ietf-webtrans-overview/pull/47\r\n\r\nFixes #263",
       "createdAt": "2026-04-10T18:43:32Z",
-      "updatedAt": "2026-11-02T15:26:55Z",
+      "updatedAt": "2026-12-05T07:56:49Z",
       "baseRepository": "ietf-wg-webtrans/draft-ietf-webtrans-http3",
       "baseRefName": "main",
       "baseRefOid": "3de996223df337328032fe4bba326a10a4286ad8",
       "headRepository": "afrind/draft-ietf-webtrans-http3",
       "headRefName": "afrind/reserved-error-codes",
       "headRefOid": "49e6081514cee24fba6efa03aa2e6163f16ab823",
-      "closedAt": null,
+      "closedAt": "2026-12-05T07:56:49Z",
       "mergedAt": null,
       "mergedBy": null,
       "mergeCommit": null,
-      "comments": [],
+      "comments": [
+        {
+          "author": "ekinnear",
+          "authorAssociation": "COLLABORATOR",
+          "body": "Closing per the IETF 127 decision not to reserve application error codes ([minutes](https://datatracker.ietf.org/meeting/127/materials/minutes-127-webtrans-00)); see #263.\n",
+          "createdAt": "2026-12-05T07:56:48Z",
+          "updatedAt": "2026-12-05T07:56:48Z"
+        }
+      ],
       "reviews": [
         {
           "id": "PRR_kwDOCvK98s8AAAABVUvzbg",
@@ -22951,7 +23006,7 @@
       "labels": [],
       "body": "This implements option A from #308: a server doesn't process WebTransport requests until the client's SETTINGS arrive, so it always knows whether flow control is enabled and what the client's limits are. That makes the existing draft-only rule apply to every version. Since no session can be established before the client's SETTINGS arrive, bad SETTINGS now make incoming requests malformed rather than established sessions, and the reordering rationale for ignoring flow control capsules no longer applies, so it's removed.\n\nFixes #308\n",
       "createdAt": "2026-11-02T12:16:05Z",
-      "updatedAt": "2026-11-04T10:18:21Z",
+      "updatedAt": "2026-12-05T07:58:33Z",
       "baseRepository": "ietf-wg-webtrans/draft-ietf-webtrans-http3",
       "baseRefName": "main",
       "baseRefOid": "34621266c63670ac51f0e39fda51fdf5f9b8cd62",
@@ -23238,6 +23293,58 @@
           ]
         }
       ]
+    },
+    {
+      "number": 312,
+      "id": "PR_kwDOCvK98s8AAAABUWPTkg",
+      "title": "Apply flow control to every session",
+      "url": "https://github.com/ietf-wg-webtrans/draft-ietf-webtrans-http3/pull/312",
+      "state": "OPEN",
+      "author": "ekinnear",
+      "authorAssociation": "COLLABORATOR",
+      "assignees": [],
+      "labels": [],
+      "body": "Option C for #308, from the IETF 127 discussion: flow control applies to every WebTransport session. Each limit starts at its initial value from SETTINGS, which defaults to 0, and capsules raise it, so 0 means no credit instead of turning flow control off. An endpoint that doesn't need to limit its peer can advertise large initial values.\n\nA server that accepts a session before the client's SETTINGS arrive uses 0 for the client's limits until they do, then takes the greater of the initial value and any capsule already received. This follows #216, except that a late initial value never counts as a capsule that fails to increase the limit, which #306 would otherwise make an error.\n\nThis removes the rules that only applied without flow control (the one-session limit and ignoring capsules), and changes the security considerations to cover very large limits instead. It's a breaking change, so the next draft needs a new SETTINGS_WT_ENABLED codepoint. Option A is #309.\n\nFixes #308\nFixes #277\n",
+      "createdAt": "2026-12-05T07:58:31Z",
+      "updatedAt": "2026-12-05T07:58:31Z",
+      "baseRepository": "ietf-wg-webtrans/draft-ietf-webtrans-http3",
+      "baseRefName": "main",
+      "baseRefOid": "7c741ca466b837c18996219990d9f4ecfec13ea4",
+      "headRepository": "ekinnear/draft-ietf-webtrans-http3",
+      "headRefName": "ek/flow_control_always_on",
+      "headRefOid": "198debbd15e4b403878e165d73dd53166358931c",
+      "closedAt": null,
+      "mergedAt": null,
+      "mergedBy": null,
+      "mergeCommit": null,
+      "comments": [],
+      "reviews": []
+    },
+    {
+      "number": 315,
+      "id": "PR_kwDOCvK98s8AAAABUWbbCg",
+      "title": "Account for retained state before granting more credit",
+      "url": "https://github.com/ietf-wg-webtrans/draft-ietf-webtrans-http3/pull/315",
+      "state": "OPEN",
+      "author": "ekinnear",
+      "authorAssociation": "COLLABORATOR",
+      "assignees": [],
+      "labels": [],
+      "body": "Adds a sentence after the guidance to send flow control credit as streams close, pointing to the paragraph that ietf-wg-webtrans/draft-ietf-webtrans-overview#55 adds to the overview's Security Considerations.\n\nFixes #314",
+      "createdAt": "2026-12-05T08:20:12Z",
+      "updatedAt": "2026-12-05T08:20:13Z",
+      "baseRepository": "ietf-wg-webtrans/draft-ietf-webtrans-http3",
+      "baseRefName": "main",
+      "baseRefOid": "7c741ca466b837c18996219990d9f4ecfec13ea4",
+      "headRepository": "ekinnear/draft-ietf-webtrans-http3",
+      "headRefName": "ek/retained_state",
+      "headRefOid": "8aa42a731a52925b64aedc6738fac9ce1063c267",
+      "closedAt": null,
+      "mergedAt": null,
+      "mergedBy": null,
+      "mergeCommit": null,
+      "comments": [],
+      "reviews": []
     }
   ]
 }
