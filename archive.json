@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-06T04:49:38.679723+00:00",
+  "timestamp": "2026-12-08T08:59:19.195961+00:00",
   "repo": "ietf-wg-webtrans/draft-ietf-webtrans-http3",
   "labels": [
     {
@@ -23306,7 +23306,7 @@
       "labels": [],
       "body": "Option C for #308, from the IETF 127 discussion: flow control applies to every WebTransport session. Each limit starts at its initial value from SETTINGS, which defaults to 0, and capsules raise it, so 0 means no credit instead of turning flow control off. An endpoint that doesn't need to limit its peer can advertise large initial values.\n\nA server that accepts a session before the client's SETTINGS arrive uses 0 for the client's limits until they do, then takes the greater of the initial value and any capsule already received. This follows #216, except that a late initial value never counts as a capsule that fails to increase the limit, which #306 would otherwise make an error.\n\nThis removes the rules that only applied without flow control (the one-session limit and ignoring capsules), and changes the security considerations to cover very large limits instead. It's a breaking change, so the next draft needs a new SETTINGS_WT_ENABLED codepoint. Option A is #309.\n\nFixes #308\nFixes #277\n",
       "createdAt": "2026-12-05T07:58:31Z",
-      "updatedAt": "2026-12-05T07:58:31Z",
+      "updatedAt": "2026-12-08T05:39:11Z",
       "baseRepository": "ietf-wg-webtrans/draft-ietf-webtrans-http3",
       "baseRefName": "main",
       "baseRefOid": "7c741ca466b837c18996219990d9f4ecfec13ea4",
@@ -23318,7 +23318,40 @@
       "mergedBy": null,
       "mergeCommit": null,
       "comments": [],
-      "reviews": []
+      "reviews": [
+        {
+          "id": "PRR_kwDOCvK98s8AAAABc4Zciw",
+          "commit": {
+            "abbreviatedOid": "198debb"
+          },
+          "author": "martinthomson",
+          "authorAssociation": "CONTRIBUTOR",
+          "state": "APPROVED",
+          "body": "",
+          "createdAt": "2026-12-08T02:12:51Z",
+          "updatedAt": "2026-12-08T05:39:11Z",
+          "comments": [
+            {
+              "originalPosition": 43,
+              "body": "```suggestion\n{{flow-control-settings}}), which defaults to 0, and is increased by the flow\n```",
+              "createdAt": "2026-12-08T02:12:51Z",
+              "updatedAt": "2026-12-08T05:39:11Z"
+            },
+            {
+              "originalPosition": 53,
+              "body": "Is it worth noting that this doesn't stop the client from opening and using the streams the server admits, nor does it prevent the server from responding on any bidirectional streams the client opens?",
+              "createdAt": "2026-12-08T02:17:14Z",
+              "updatedAt": "2026-12-08T05:39:11Z"
+            },
+            {
+              "originalPosition": 132,
+              "body": "```suggestion\nlimits for the WebTransport session, or by using a separate connection for the WebTransport session.\n```",
+              "createdAt": "2026-12-08T05:39:06Z",
+              "updatedAt": "2026-12-08T05:39:11Z"
+            }
+          ]
+        }
+      ]
     },
     {
       "number": 315,
