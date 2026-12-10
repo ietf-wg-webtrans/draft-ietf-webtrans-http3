@@ -1,6 +1,6 @@
 {
   "magic": "E!vIA5L86J2I",
-  "timestamp": "2026-12-08T08:59:19.195961+00:00",
+  "timestamp": "2026-12-10T11:59:59.570688+00:00",
   "repo": "ietf-wg-webtrans/draft-ietf-webtrans-http3",
   "labels": [
     {
@@ -23306,7 +23306,7 @@
       "labels": [],
       "body": "Option C for #308, from the IETF 127 discussion: flow control applies to every WebTransport session. Each limit starts at its initial value from SETTINGS, which defaults to 0, and capsules raise it, so 0 means no credit instead of turning flow control off. An endpoint that doesn't need to limit its peer can advertise large initial values.\n\nA server that accepts a session before the client's SETTINGS arrive uses 0 for the client's limits until they do, then takes the greater of the initial value and any capsule already received. This follows #216, except that a late initial value never counts as a capsule that fails to increase the limit, which #306 would otherwise make an error.\n\nThis removes the rules that only applied without flow control (the one-session limit and ignoring capsules), and changes the security considerations to cover very large limits instead. It's a breaking change, so the next draft needs a new SETTINGS_WT_ENABLED codepoint. Option A is #309.\n\nFixes #308\nFixes #277\n",
       "createdAt": "2026-12-05T07:58:31Z",
-      "updatedAt": "2026-12-08T05:39:11Z",
+      "updatedAt": "2026-12-09T04:53:30Z",
       "baseRepository": "ietf-wg-webtrans/draft-ietf-webtrans-http3",
       "baseRefName": "main",
       "baseRefOid": "7c741ca466b837c18996219990d9f4ecfec13ea4",
@@ -23317,7 +23317,15 @@
       "mergedAt": null,
       "mergedBy": null,
       "mergeCommit": null,
-      "comments": [],
+      "comments": [
+        {
+          "author": "martinthomson",
+          "authorAssociation": "CONTRIBUTOR",
+          "body": "I should have said: I prefer this over #309.  Always have.",
+          "createdAt": "2026-12-09T04:53:30Z",
+          "updatedAt": "2026-12-09T04:53:30Z"
+        }
+      ],
       "reviews": [
         {
           "id": "PRR_kwDOCvK98s8AAAABc4Zciw",
