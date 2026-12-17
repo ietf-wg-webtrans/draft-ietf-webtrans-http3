@@ -5,10 +5,10 @@
 WEBTRANS                                                     A. Frindell
 Internet-Draft                                                      Meta
 Intended status: Standards Track                              E. Kinnear
-Expires: 6 May 2027                                           Apple Inc.
+Expires: 20 June 2027                                         Apple Inc.
                                                              V. Vasiliev
                                                                   Google
-                                                         2 November 2026
+                                                        17 December 2026
 
 
                         WebTransport over HTTP/3
@@ -56,7 +56,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 6 May 2027.
+   This Internet-Draft will expire on 20 June 2027.
 
 Copyright Notice
 
@@ -1058,7 +1058,10 @@ Table of Contents
    so could result in the sender being blocked for at least an entire
    round trip.  Endpoints SHOULD send WT_MAX_DATA and WT_MAX_STREAMS
    capsules as they consume data or close streams (similar to the
-   mechanism used in QUIC, see Section 4.2 of [RFC9000]).
+   mechanism used in QUIC, see Section 4.2 of [RFC9000]).  Closing a
+   stream does not always release everything an implementation maintains
+   for it, so endpoints need to account for that state before granting
+   more credit (see Section 6 of [OVERVIEW]).
 
 5.6.1.  Flow Control and Intermediaries
 
@@ -1806,9 +1809,9 @@ Table of Contents
 
    [OVERVIEW] Kinnear, E. and V. Vasiliev, "The WebTransport Protocol
               Framework", Work in Progress, Internet-Draft, draft-ietf-
-              webtrans-overview-13, 6 July 2026,
+              webtrans-overview-14, 2 November 2026,
               <https://datatracker.ietf.org/doc/html/draft-ietf-
-              webtrans-overview-13>.
+              webtrans-overview-14>.
 
    [QUIC-DATAGRAM]
               Pauly, T., Kinnear, E., and D. Schinazi, "An Unreliable
@@ -1869,16 +1872,16 @@ Table of Contents
    [I-D.ietf-httpapi-ratelimit-headers]
               Polli, R., Ruiz, A. M., and D. Miller, "RateLimit header
               fields for HTTP", Work in Progress, Internet-Draft, draft-
-              ietf-httpapi-ratelimit-headers-11, 23 May 2026,
+              ietf-httpapi-ratelimit-headers-12, 20 November 2026,
               <https://datatracker.ietf.org/doc/html/draft-ietf-httpapi-
-              ratelimit-headers-11>.
+              ratelimit-headers-12>.
 
    [I-D.ietf-webtrans-http2]
               Frindell, A., Kinnear, E., Pauly, T., Thomson, M.,
               Vasiliev, V., and W. Xie, "WebTransport over HTTP/2", Work
-              in Progress, Internet-Draft, draft-ietf-webtrans-http2-15,
-              6 July 2026, <https://datatracker.ietf.org/doc/html/draft-
-              ietf-webtrans-http2-15>.
+              in Progress, Internet-Draft, draft-ietf-webtrans-http2-16,
+              2 November 2026, <https://datatracker.ietf.org/doc/html/
+              draft-ietf-webtrans-http2-16>.
 
    [ORIGIN]   Fette, I. and A. Melnikov, "The WebSocket Protocol",
               RFC 6455, DOI 10.17487/RFC6455, December 2011,
@@ -1896,9 +1899,9 @@ Table of Contents
    [WEBTRANS-H2]
               Frindell, A., Kinnear, E., Pauly, T., Thomson, M.,
               Vasiliev, V., and W. Xie, "WebTransport over HTTP/2", Work
-              in Progress, Internet-Draft, draft-ietf-webtrans-http2-15,
-              6 July 2026, <https://datatracker.ietf.org/doc/html/draft-
-              ietf-webtrans-http2-15>.
+              in Progress, Internet-Draft, draft-ietf-webtrans-http2-16,
+              2 November 2026, <https://datatracker.ietf.org/doc/html/
+              draft-ietf-webtrans-http2-16>.
 
 Index
 
