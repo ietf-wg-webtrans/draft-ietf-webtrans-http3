@@ -742,17 +742,18 @@ session and starving traffic for other sessions or other HTTP requests on the
 same connection (see {{security-considerations}}).
 
 Each limit starts at the initial value from the corresponding setting (see
-{{flow-control-settings}}), which defaults to "0", and is increased by the flow
+{{flow-control-settings}}), which defaults to 0, and is increased by the flow
 control capsules described in {{flow-control-capsules}}.  An endpoint that does
 not need to limit its peer can advertise large initial values.
 
 A server can receive a CONNECT request, and flow control capsules on its
 stream, before it receives the client's SETTINGS (see {{establishing}}).  Until
-those SETTINGS arrive, the server uses the default value of "0" for each of the
-client's initial limits.  When they arrive, each limit becomes the greater of
-the client's initial value and any value already received in a flow control
-capsule; an initial value that arrives after a capsule never reduces a limit
-and is not an error.
+those SETTINGS arrive, the server uses the default value of 0 for each of the
+client's initial limits.  This limits only what the server can send, so the
+client can still open and use streams within the server's limits.  When the
+client's SETTINGS arrive, each limit becomes the greater of the client's initial
+value and any value already received in a flow control capsule; an initial value
+that arrives after a capsule never reduces a limit and is not an error.
 
 ## Limiting the Number of Simultaneous Sessions {#flow-control-limit-sessions}
 
@@ -1271,7 +1272,7 @@ progress.  Because HTTP responses and the QPACK streams use the same
 connection-level flow control, an application that waits for an HTTP response
 before reading data from the session can deadlock.  An endpoint that sends other
 HTTP requests on the same connection can avoid this by advertising smaller
-limits, or by using a separate connection for the WebTransport session.
+limits for the WebTransport session, or by using a separate connection for it.
 
 An application could attempt to exhaust resources by opening too many
 WebTransport sessions at once.  In cases when the application is untrusted, a
