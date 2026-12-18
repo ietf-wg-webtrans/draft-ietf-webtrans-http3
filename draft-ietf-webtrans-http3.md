@@ -597,16 +597,20 @@ When that Reliable Size is 0, implementations MAY use a RESET_STREAM frame
 instead; see {{Section 5 of RESET-STREAM-AT}}.
 
 An error code in the WT_APPLICATION_ERROR range MUST be delivered unchanged,
-both by intermediaries forwarding on the wire and by endpoints delivering to
-the application.  Upon receiving a RESET_STREAM or RESET_STREAM_AT frame on a
-WebTransport stream, an intermediary MUST reset the stream on the next hop, and
-upon receiving a STOP_SENDING frame, it MUST abort reading the stream on the
-next hop, in both cases with the corresponding error code.
-If a RESET_STREAM, RESET_STREAM_AT, or STOP_SENDING frame is received with an
-error code outside the range reserved for WT_APPLICATION_ERROR, the stream is
-still considered reset, but the error code is not mapped to a WebTransport
-application error code.  The WebTransport implementation SHOULD deliver this to
-the application as a stream reset with no application error code.
+both by intermediaries forwarding on the wire and by endpoints delivering to the
+application.  If a RESET_STREAM, RESET_STREAM_AT, or STOP_SENDING frame is
+received with an error code outside the range reserved for WT_APPLICATION_ERROR,
+the stream is still considered reset, but the error code is not mapped to a
+WebTransport application error code.  The WebTransport implementation SHOULD
+deliver this to the application as a stream reset with no application error
+code.
+
+### Intermediaries Forwarding Resets
+
+Upon receiving a RESET_STREAM or RESET_STREAM_AT frame on a WebTransport stream,
+an intermediary MUST reset the stream on the next hop, and upon receiving a
+STOP_SENDING frame, it MUST abort reading the stream on the next hop, in both
+cases with the corresponding error code.
 
 When an intermediary resets a stream on the next hop because it received a
 reset, the Reliable Size covers any WebTransport header it sent on that hop plus
@@ -614,8 +618,9 @@ an amount of stream data after that header, in place of an offset provided by
 the application.  That amount MUST NOT be less than the amount of stream data
 after any WebTransport header covered by the smallest Reliable Size received
 from the previous hop, where a received RESET_STREAM frame counts as a Reliable
-Size of 0.  That amount MUST NOT include stream data that the intermediary has
-not received and that the smallest Reliable Size received does not cover.
+Size of 0.  That amount can be larger, but MUST NOT include stream data that the
+intermediary has not received and that the smallest Reliable Size received does
+not cover.
 
 The size of the WebTransport header can differ between hops.  For example, if
 the smallest Reliable Size received covers a 3-byte WebTransport header and 5
@@ -630,13 +635,13 @@ Once the intermediary can no longer receive the stream data that the smallest
 Reliable Size received covers, for example because the connection to the
 previous hop has closed, the Reliable Size on the next hop no longer has to
 cover that data, and MUST NOT include stream data that the intermediary has not
-received.  Because a Reliable Size cannot increase, an intermediary that already
-reset the stream on the next hop, for example in response to a STOP_SENDING
-frame from the next hop or because the session terminated, does not have to
-cover more stream data than that reset did.  If the Reliable Size that the
-intermediary already sent on the next hop no longer meets these requirements,
-for example because the source reduced its Reliable Size, the intermediary MUST
-send another reset with a lower Reliable Size, as described in
+received.  Because the Reliable Size on a hop can only decrease, an intermediary
+that already reset the stream on the next hop, for example in response to a
+STOP_SENDING frame from the next hop or because the session terminated, does not
+have to cover more stream data than that reset did.  If the Reliable Size that
+the intermediary already sent on the next hop no longer meets these
+requirements, for example because the source reduced its Reliable Size, the
+intermediary MUST send another reset with a lower Reliable Size, as described in
 {{Section 5.2 of RESET-STREAM-AT}}.
 
 ## Datagrams
